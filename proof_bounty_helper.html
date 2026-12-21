@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProofBounty — contract helper</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0d0e14;color:#eceaf4;max-width:820px;margin:0 auto;padding:24px 16px;line-height:1.55}
+  h1{font-size:26px} h2{font-size:18px;margin-top:28px} code{font-family:ui-monospace,monospace;color:#c7b0ff}
+  table{border-collapse:collapse;width:100%} td,th{border:1px solid #2f3144;padding:8px 10px;text-align:left;vertical-align:top}
+  th{color:#a09eb8;font-size:13px} a{color:#a98bff} .note{color:#a09eb8}
+</style>
+</head>
+<body>
+<h1>ProofBounty — contract helper</h1>
+<p>AI-verified GitHub bounty escrow on GenLayer Studionet. The sponsor escrows a reward
+against weighted acceptance checks; a developer claims with a 5% bond and submits a PR;
+validators pin the issue, PR, and diff as hash-checked snapshots and grade every check
+PASS / FAIL / UNCLEAR; the contract maps the score to a fixed payout band
+(≥90 → 100%, 70+ → 70%, 40+ → 40%, &lt;40 → 0% and bond forfeited).</p>
+<p class="note">Contract address: <code>0x15e2afB3f5E2e74CdD39797570CfA2f3F170cad8</code> (GenLayer Studionet) (see DEPLOYMENTS.md).
+Constructor arguments: none. Deploy <code>contract/proof_bounty.py</code> in
+<a href="https://studio.genlayer.com" target="_blank" rel="noreferrer">GenLayer Studio</a>;
+inspect transactions in the
+<a href="https://explorer-studio.genlayer.com" target="_blank" rel="noreferrer">Studionet explorer</a>.</p>
+
+<h2>Write methods</h2>
+<table>
+<tr><th>Method</th><th>Who / value</th><th>Effect</th></tr>
+<tr><td><code>create_bounty(title, issue_url, description, checks_json, claim_window_seconds, review_window_seconds)</code></td><td>sponsor, payable = reward</td><td>Escrow reward, lock 1–6 weighted checks (sum 100). Returns bounty id.</td></tr>
+<tr><td><code>claim_bounty(bounty_id)</code></td><td>developer, payable = 5% bond</td><td>One active claim; work deadline = now + claim window.</td></tr>
+<tr><td><code>submit_pr(bounty_id, pr_url, summary)</code></td><td>claiming developer</td><td>Pin issue/PR/diff snapshots; PR must be in the bounty repo.</td></tr>
+<tr><td><code>sponsor_accept(bounty_id)</code></td><td>sponsor</td><td>Pay full reward + bond back, no jury (pre-judgement only).</td></tr>
+<tr><td><code>judge(bounty_id)</code></td><td>anyone after review window; sponsor anytime</td><td>Validators grade checks, band is recorded.</td></tr>
+<tr><td><code>accept_judgement(bounty_id)</code></td><td>sponsor or developer</td><td>Waive appeal; both waivers unlock settle.</td></tr>
+<tr><td><code>appeal(bounty_id, grounds)</code></td><td>either party, payable = 10% bond</td><td>One appeal within 3 days of judgement.</td></tr>
+<tr><td><code>judge_appeal(bounty_id)</code></td><td>anyone</td><td>Citation-verified recheck on pinned snapshots. Final.</td></tr>
+<tr><td><code>settle(bounty_id)</code></td><td>anyone</td><td>Pay band %, refund remainder, dispose of bonds, update reputation.</td></tr>
+<tr><td><code>cancel_bounty(bounty_id)</code></td><td>sponsor, before claim</td><td>Full reward refund.</td></tr>
+<tr><td><code>expire_bounty(bounty_id)</code></td><td>anyone, after claim deadline</td><td>Full reward refund to sponsor.</td></tr>
+<tr><td><code>abandon_claim(bounty_id)</code> / <code>expire_claim(bounty_id)</code></td><td>developer / anyone after work deadline</td><td>Claim bond to sponsor, bounty reopens.</td></tr>
+<tr><td><code>pause()</code> / <code>unpause()</code></td><td>owner</td><td>Blocks create/claim only; never traps funds.</td></tr>
+</table>
+
+<h2>View methods</h2>
+<table>
+<tr><th>Method</th><th>Returns</th></tr>
+<tr><td><code>get_bounty(bounty_id)</code></td><td>Full bounty record (checks, snapshots + hashes, grades, citations, amounts as decimal strings).</td></tr>
+<tr><td><code>get_platform_stats()</code></td><td>Counters and cumulative escrow / payout / refund / forfeited totals.</td></tr>
+<tr><td><code>get_config()</code></td><td>Limits, bond bps, payout bands, lifecycle.</td></tr>
+<tr><td><code>preview_payout(reward, score)</code></td><td>Band, developer amount, sponsor refund, exact claim/appeal bonds.</td></tr>
+<tr><td><code>get_reputation(address)</code></td><td>Sponsor and developer track records.</td></tr>
+</table>
+
+<p class="note">checks_json example:
+<code>[{"check":"The crash no longer reproduces","weight":50},{"check":"A regression test is added","weight":30},{"check":"Existing behaviour is unchanged","weight":20}]</code></p>
+</body>
+</html>
